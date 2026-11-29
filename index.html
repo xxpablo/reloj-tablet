@@ -40,7 +40,21 @@
   /* --- Selector de fondo --- */
   /* Fecha arriba y la botonera debajo, alineada a la izquierda con el texto */
   .top { display: flex; flex-direction: column; align-items: flex-start; gap: 1.2vmin; min-width: 0; }
-  .top .date { max-width: 100%; }
+  .date-row { display: flex; align-items: center; gap: 2.4vmin; min-width: 0; max-width: 100%; }
+
+  /* --- Batería: ícono con el nivel, porcentaje y duración estimada --- */
+  .batt { display: flex; align-items: center; gap: .9vmin; flex: none; font-size: 2.4vmin; white-space: nowrap;
+    color: rgba(233,237,242,.8); text-shadow: 0 2px 8px rgba(0,0,0,.8); font-variant-numeric: tabular-nums; }
+  .batt svg { width: 4.4vmin; height: 4.4vmin; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
+  .batt .shell { fill: none; stroke: currentColor; stroke-width: 1.4; }
+  .batt .lvl { fill: #5fd39a; }
+  .batt.mid .lvl { fill: #f2c35a; }
+  .batt.low .lvl { fill: #ef7a6a; }
+  .batt.low { color: #ff9c8f; }
+  .batt .bolt { fill: #fff; stroke: #0b0d10; stroke-width: .9; stroke-linejoin: round; }
+  .batt .est { color: rgba(233,237,242,.55); }
+  .batt .est:empty { display: none; }
+  .batt .est::before { content: "· "; }
   .mode { display: flex; gap: .3vmin; flex: none; margin-left: -1.2vmin; }
   .mode button { width: 5vmin !important; height: 5vmin !important; min-width: 40px !important; min-height: 40px !important; }
   .mode button { filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
@@ -78,7 +92,7 @@
   .nt-layer.black { background: #000; }
   body.night .wrap { z-index: 2; pointer-events: none; }
   body.night .mode { pointer-events: auto; position: fixed; top: 4vmin; left: 4vmin; margin: 0; }
-  body.night .date, body.night .time, body.night .lower, body.night .right, body.night .sat,
+  body.night .date-row, body.night .time, body.night .lower, body.night .right, body.night .sat,
   body.night .dim, body.night #dimmer, body.night #mHome, body.night #mNotes, body.night #mView, body.night #mBack { display: none !important; }
   body.night .mode button { color: #ff3b26; opacity: .45; filter: none; }
   body.night .mode button.on { background: rgba(255,59,38,.16); opacity: .8; }
@@ -126,7 +140,7 @@
   .n-btn.armed { border-color: #e5484d; color: #ff8a8d; }
 
   /* --- Vista "solo fondo": oculta el reloj y deja el fondo y la botonera --- */
-  body.solo .date, body.solo .time, body.solo .lower, body.solo .right, body.solo .sat { display: none !important; }
+  body.solo .date-row, body.solo .time, body.solo .lower, body.solo .right, body.solo .sat { display: none !important; }
   body.solo .wrap { grid-template-columns: 1fr; }
   body.solo .bg::after { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%); }
   #mPal:active { transform: rotate(-20deg) scale(.9); }
@@ -239,7 +253,13 @@
 <div class="wrap" id="wrap">
   <section class="left">
     <div class="top">
-      <div class="date" id="date"></div>
+      <div class="date-row">
+        <div class="date" id="date"></div>
+        <div class="batt" id="batt" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect class="shell" x="2" y="7" width="18" height="10" rx="2"/><rect x="20.6" y="10" width="1.8" height="4" rx=".6" fill="currentColor"/><rect class="lvl" id="battLvl" x="3.5" y="8.5" width="0" height="7" rx="1"/><path class="bolt" id="battBolt" d="M12.4 7.4 8.4 12.8h2.9l-.9 3.8 4.2-5.6h-2.9z"/></svg>
+          <span id="battPct"></span><span class="est" id="battEst"></span>
+        </div>
+      </div>
       <div class="mode" role="group" aria-label="Fondo">
         <button id="mSat" aria-label="Fondo satelital"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></button>
         <button id="mSnd" aria-label="Fondo de sonido"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
@@ -1252,6 +1272,59 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') stopSound(); else startSound();
 });
 
+/* ---------- Batería: nivel y duración estimada ---------- */
+// Chrome en Android no entrega la duración (devuelve Infinity), así que se estima con el ritmo
+// de carga o descarga observado. El historial se guarda para que una recarga no lo borre.
+var battShort = '';                                     // var: el modo noche la lee desde tick()
+(async () => {
+  if (!navigator.getBattery) return;
+  let b; try { b = await navigator.getBattery(); } catch { return; }
+  $('batt').hidden = false;
+  let hist = store.get('battHist') || [];
+  const fmtDur = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)} min`; };
+  function sample() {
+    const now = Date.now(), last = hist[hist.length - 1];
+    if (last && last.c !== b.charging) hist = [];       // se conectó o desconectó el cargador: empieza de nuevo
+    const prev = hist[hist.length - 1];
+    if (!prev || Math.abs(prev.l - b.level) >= 0.005 || now - prev.t > 15 * 60e3) hist.push({ t: now, l: b.level, c: b.charging });
+    hist = hist.filter(p => now - p.t < 3 * 3600e3).slice(-150);   // últimas 3 horas
+    store.set('battHist', hist);
+  }
+  function rate() {                                     // fracción por segundo: + sube, − baja
+    if (hist.length < 2) return null;
+    const a = hist[0], z = hist[hist.length - 1], dt = (z.t - a.t) / 1000;
+    if (dt < 600 || Math.abs(z.l - a.l) < 0.02) return null;        // pide al menos 10 min y 2 % de cambio
+    return (z.l - a.l) / dt;
+  }
+  function draw() {
+    sample();
+    const pct = Math.round(b.level * 100), r = rate();
+    let est;
+    if (b.charging) {
+      if (pct >= 100) est = 'cargada';
+      else if (isFinite(b.chargingTime) && b.chargingTime > 0) est = 'llena en ' + fmtDur(b.chargingTime);
+      else if (r == null) est = 'cargando';
+      else if (r > 0) est = 'llena en ≈ ' + fmtDur((1 - b.level) / r);
+      else est = 'carga lenta, igual baja';
+    } else {
+      if (isFinite(b.dischargingTime) && b.dischargingTime > 0) est = 'quedan ' + fmtDur(b.dischargingTime);
+      else if (r != null && r < 0) est = 'quedan ≈ ' + fmtDur(b.level / -r);
+      else est = 'calculando duración…';
+    }
+    $('battPct').textContent = `${pct}%`;
+    $('battEst').textContent = est;
+    $('battLvl').setAttribute('width', (15 * b.level).toFixed(1));
+    $('battBolt').style.display = b.charging ? '' : 'none';
+    $('batt').classList.toggle('low', pct <= 20);
+    $('batt').classList.toggle('mid', pct > 20 && pct <= 50);
+    $('batt').setAttribute('aria-label', `Batería ${pct}%, ${est}`);
+    battShort = ` · ${pct}%` + (b.charging ? ' cargando' : '');
+  }
+  ['levelchange', 'chargingchange', 'chargingtimechange', 'dischargingtimechange'].forEach(e => b.addEventListener(e, draw));
+  setInterval(draw, 60e3);
+  draw();
+})();
+
 /* ---------- Modo noche: automático de 22:00 a 07:00, o a mano con el botón de la luna ---------- */
 const NIGHT_FROM = 22 * 60, NIGHT_TO = 7 * 60;          // minutos desde la medianoche
 var nightOn = false;                                    // var: bgKind() puede consultarla antes de esta línea
@@ -1276,7 +1349,7 @@ function nightCheck(d) {
   if (want !== nightOn) setNight(want);
   if (!nightOn) return;
   $('ntTime').textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  $('ntInfo').textContent = cap(fmtNightDate.format(d)).replace(/\./g, '') + (wx ? ` · ${Math.round(wx.t)}°` : '');
+  $('ntInfo').textContent = cap(fmtNightDate.format(d)).replace(/\./g, '') + (wx ? ` · ${Math.round(wx.t)}°` : '') + battShort;
   if (d.getSeconds() === 0) {                           // mueve el reloj un poco cada minuto para no marcar la pantalla
     const x = ((d.getMinutes() * 7) % 9 - 4) * 1.2, y = ((d.getMinutes() * 5) % 7 - 3) * 1.5;
     $('ntBox').style.transform = `translate(${x}vmin, ${y}vmin)`;
