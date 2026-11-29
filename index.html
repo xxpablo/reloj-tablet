@@ -72,9 +72,10 @@
 
   /* --- Modo noche: reloj rojo tenue sobre el fondo elegido (oscurecido) o sobre negro --- */
   /* La capa de noche queda sobre el fondo; encima solo la botonera, en rojo tenue */
-  .night { position: fixed; inset: 0; z-index: 1; background: rgba(0,0,0,.72); display: grid; place-items: center;
+  /* Ojo: la capa se llama .nt-layer porque el <body> recibe la clase "night" */
+  .nt-layer { position: fixed; inset: 0; z-index: 1; background: rgba(0,0,0,.72); display: grid; place-items: center;
     cursor: pointer; transition: background 1s; }
-  .night.black { background: #000; }
+  .nt-layer.black { background: #000; }
   body.night .wrap { z-index: 2; pointer-events: none; }
   body.night .mode { pointer-events: auto; position: fixed; top: 4vmin; left: 4vmin; margin: 0; }
   body.night .date, body.night .time, body.night .lower, body.night .right, body.night .sat,
@@ -226,7 +227,7 @@
 <div class="bg" id="bg"><img id="bgA" alt=""><img id="bgB" alt=""><canvas id="cv"></canvas></div>
 <div class="sat" id="sat"></div>
 <div id="dimmer"></div>
-<div class="night" id="night" hidden role="button" aria-label="Salir del modo noche">
+<div class="nt-layer" id="night" hidden role="button" aria-label="Salir del modo noche">
   <div class="nt-box" id="ntBox"><div class="nt-time" id="ntTime"></div><div class="nt-info" id="ntInfo"></div></div>
   <div class="nt-hint" id="ntHint">Toca la pantalla para salir del modo noche</div>
 </div>
