@@ -35,8 +35,10 @@
   .bg.sound::after, .bg.temp::after, .bg.amb::after { background: linear-gradient(90deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 60%); }
 
   /* --- Selector de fondo --- */
-  .top { display: flex; align-items: center; justify-content: space-between; gap: 2vmin; }
-  .mode { display: flex; gap: .3vmin; flex: none; }
+  /* Fecha arriba y la botonera debajo, alineada a la izquierda con el texto */
+  .top { display: flex; flex-direction: column; align-items: flex-start; gap: 1.2vmin; min-width: 0; }
+  .top .date { max-width: 100%; }
+  .mode { display: flex; gap: .3vmin; flex: none; margin-left: -1.2vmin; }
   .mode button { width: 5vmin !important; height: 5vmin !important; min-width: 40px !important; min-height: 40px !important; }
   .mode button { filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
   .mode button { width: 5.6vmin; height: 5.6vmin; min-width: 44px; min-height: 44px; border-radius: 50%;
