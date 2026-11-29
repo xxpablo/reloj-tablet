@@ -1,8 +1,8 @@
-param([string]$Expr = "", [switch]$Reload, [int]$Wait = 5)
+param([string]$Expr = "", [switch]$Reload, [int]$Wait = 5, [string]$Match = "*github.io/reloj-tablet*")
 # Recarga la pestaña del reloj en la tablet (Chrome DevTools Protocol vía adb forward) y evalúa una expresión.
 $tabs = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:9222/json).Content | ConvertFrom-Json
-$tab = $tabs | Where-Object { $_.url -like '*reloj.html*' } | Select-Object -First 1
-if (-not $tab) { throw 'No hay pestaña con reloj.html' }
+$tab = $tabs | Where-Object { $_.type -eq 'page' -and $_.url -like $Match } | Select-Object -First 1
+if (-not $tab) { throw "No hay pestaña que coincida con $Match" }
 $ws = New-Object System.Net.WebSockets.ClientWebSocket
 $ct = [Threading.CancellationToken]::None
 $ws.ConnectAsync([Uri]$tab.webSocketDebuggerUrl, $ct).Wait()

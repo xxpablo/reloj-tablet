@@ -1,38 +1,32 @@
 # Reloj tablet
 
 Reloj de escritorio siempre encendido para una tablet Android (Galaxy Tab S6 Lite) en Chrome.
-Es un único archivo, `reloj.html`, sin dependencias ni claves de API.
+Es una sola página, `index.html`, sin dependencias ni claves de API.
+
+**Abrir:** https://xxpablo.github.io/reloj-tablet/
+
+Funciona en cualquier navegador. Cada dispositivo guarda sus propios ajustes (ciudad, fondo, brillo y notas) en su navegador.
+En Chrome para Android: menú ⋮ → **Agregar a la pantalla principal** para abrirlo como app, a pantalla completa.
 
 ## Qué muestra
 
 - Hora, fecha y la semana actual. El botón **Ver mes** muestra el mes completo.
 - Clima actual, pronóstico de las próximas 12 horas y de los próximos 5 días ([Open-Meteo](https://open-meteo.com)).
 - Fondos a elegir: imagen satelital en vivo (GOES-19, NOAA), sonido del micrófono, temperatura exterior o ambiente con la cámara frontal.
+- **Modo noche** de 22:00 a 07:00 (o con el botón de la luna): hora en rojo tenue, con su propio fondo (negro por defecto).
 - Brillo en el borde derecho, notas con dictado por voz (`#notas`), vista solo fondo (`#fondo`) y acceso a Google Home.
-- Pantalla completa al tocar, pantalla siempre encendida y un leve desplazamiento cada minuto para no marcar la pantalla.
+- Pantalla siempre encendida y un leve desplazamiento cada minuto para no marcar la pantalla.
 
-## En la tablet
+El micrófono y la cámara se analizan en el dispositivo: no se graba ni se envía nada.
 
-El archivo vive en:
+## Publicar cambios
 
-```
-/sdcard/Android/data/com.android.chrome/files/reloj.html
-```
-
-y se abre en Chrome como `file:///sdcard/Android/data/com.android.chrome/files/reloj.html`.
-
-## Actualizar desde el PC
-
-Con la tablet conectada por ADB (depuración USB o inalámbrica):
+Cada `git push` a `main` actualiza GitHub Pages en uno o dos minutos.
+Para recargar la pestaña abierta en la tablet y revisar errores (con la tablet conectada por ADB):
 
 ```powershell
-# subir la versión nueva (antes conviene respaldar la anterior en la tablet)
-adb shell cp /sdcard/Android/data/com.android.chrome/files/reloj.html /sdcard/Android/data/com.android.chrome/files/reloj.respaldo.html
-adb push reloj.html /sdcard/Android/data/com.android.chrome/files/reloj.html
-
-# recargar la pestaña abierta y revisar errores
 adb forward tcp:9222 localabstract:chrome_devtools_remote
-.\herramientas\cdp.ps1 -Reload -Wait 6 -Expr "document.title"
+.\herramientas\cdp.ps1 -Match "*github.io/reloj-tablet*" -Reload -Wait 6 -Expr "document.title"
 ```
 
 `herramientas/cdp.ps1` habla con Chrome de la tablet mediante el protocolo de DevTools: recarga la pestaña del reloj, muestra los errores de JavaScript y evalúa una expresión.
