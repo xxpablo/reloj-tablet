@@ -67,8 +67,19 @@
     text-shadow: 0 1px 3px #000; opacity: 0; transition: opacity .3s; }
   .dim.active .dim-val { opacity: 1; }
 
-  /* --- Modo noche: reloj rojo tenue sobre negro (por encima de la capa de brillo) --- */
-  .night { position: fixed; inset: 0; z-index: 55; background: #000; display: grid; place-items: center; cursor: pointer; }
+  /* --- Modo noche: reloj rojo tenue sobre el fondo elegido (oscurecido) o sobre negro --- */
+  /* La capa de noche queda sobre el fondo; encima solo la botonera, en rojo tenue */
+  .night { position: fixed; inset: 0; z-index: 1; background: rgba(0,0,0,.72); display: grid; place-items: center;
+    cursor: pointer; transition: background 1s; }
+  .night.black { background: #000; }
+  body.night .wrap { z-index: 2; pointer-events: none; }
+  body.night .mode { pointer-events: auto; position: fixed; top: 4vmin; left: 4vmin; margin: 0; }
+  body.night .date, body.night .time, body.night .lower, body.night .right, body.night .sat,
+  body.night .dim, body.night #dimmer, body.night #mHome, body.night #mNotes, body.night #mView, body.night #mBack { display: none !important; }
+  body.night .mode button { color: #ff3b26; opacity: .45; filter: none; }
+  body.night .mode button.on { background: rgba(255,59,38,.16); opacity: .8; }
+  #mBlack { display: none !important; }
+  body.night #mBlack { display: grid !important; }
   .nt-box { text-align: center; color: #ff3b26; transition: transform 2s ease; }
   .nt-time { font-size: 30vmin; font-weight: 200; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; opacity: .55; }
   .nt-info { font-size: 3.2vmin; opacity: .4; margin-top: 2vmin; letter-spacing: .03em; }
@@ -230,6 +241,7 @@
         <button id="mSnd" aria-label="Fondo de sonido"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
         <button id="mTmp" aria-label="Fondo de temperatura"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 17.5v-6"/></svg></button>
         <button id="mAmb" aria-label="Fondo de ambiente (cámara)"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button id="mBlack" aria-label="Fondo negro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
         <button id="mPal" class="sep" aria-label="Colores al azar" hidden><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r=".9"/><circle cx="10" cy="7.3" r=".9"/><circle cx="14.5" cy="7.3" r=".9"/></svg></button>
         <button id="mViz" aria-label="Cambiar forma" hidden><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><rect x="13" y="13" width="7" height="7" rx="1"/><path d="M17 3.5 20.5 9.5h-7z"/><path d="M4.5 19.5l4-4"/></svg></button>
         <button id="mHome" class="sep" aria-label="Abrir Google Home"><svg viewBox="0 0 24 24"><path d="M3.5 11 12 4l8.5 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/></svg></button>
@@ -1008,20 +1020,27 @@ function ambFrame(ts) {
 }
 // Suelta la cámara cuando la página no está visible
 document.addEventListener('visibilitychange', () => {
-  if (bgKind() !== 'amb' || nightOn) return;
+  if (bgKind() !== 'amb') return;
   if (document.visibilityState === 'hidden') stopAmb(); else startAmb();
 });
 
 /* ---------- Cambiar entre fondos ---------- */
+// De día se usa 'bg'; en modo noche, 'nightBg' (que además admite 'black': pantalla negra).
 const BG_KINDS = ['sat', 'sound', 'temp', 'amb'];
-function bgKind() { const k = store.get('bg'); return BG_KINDS.includes(k) ? k : 'sat'; }
+function bgKind() {
+  if (nightOn) { const k = store.get('nightBg'); return BG_KINDS.includes(k) ? k : 'black'; }
+  const k = store.get('bg'); return BG_KINDS.includes(k) ? k : 'sat';
+}
+function pickBg(k) { store.set(nightOn ? 'nightBg' : 'bg', k); applyBg(); }
 function applyBg() {
   const k = bgKind();
   for (const c of ['sound', 'temp', 'amb']) $('bg').classList.toggle(c, k === c);
+  $('night').classList.toggle('black', k === 'black');
   $('mSat').classList.toggle('on', k === 'sat');
   $('mSnd').classList.toggle('on', k === 'sound');
   $('mTmp').classList.toggle('on', k === 'temp');
   $('mAmb').classList.toggle('on', k === 'amb');
+  $('mBlack').classList.toggle('on', k === 'black');
   $('mPal').hidden = k !== 'sound';
   $('mViz').hidden = k !== 'sound';
   g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, cv.width, cv.height);
@@ -1031,12 +1050,13 @@ function applyBg() {
   if (k === 'sound') startSound();
   else if (k === 'temp') startTemp();
   else if (k === 'amb') startAmb();
-  else { $('sat').textContent = ''; loadSat(); }
+  else { $('sat').textContent = ''; if (k === 'sat') loadSat(); }
 }
-$('mSat').onclick = () => { store.set('bg', 'sat'); applyBg(); };
-$('mSnd').onclick = () => { store.set('bg', 'sound'); applyBg(); };
-$('mTmp').onclick = () => { store.set('bg', 'temp'); applyBg(); };
-$('mAmb').onclick = () => { store.set('bg', 'amb'); applyBg(); };
+$('mSat').onclick = () => pickBg('sat');
+$('mSnd').onclick = () => pickBg('sound');
+$('mTmp').onclick = () => pickBg('temp');
+$('mAmb').onclick = () => pickBg('amb');
+$('mBlack').onclick = () => pickBg('black');
 
 /* ---------- Brillo (oscurece la página; Chrome no permite cambiar el brillo real de Android) ---------- */
 const DIM_MIN = 0.15;
@@ -1224,13 +1244,14 @@ route();
 document.addEventListener('pointerdown', () => { if (audio?.ctx.state === 'suspended') audio.ctx.resume(); }, true);
 // Suelta el micrófono cuando la página no está visible
 document.addEventListener('visibilitychange', () => {
-  if (bgKind() !== 'sound' || nightOn) return;
+  if (bgKind() !== 'sound') return;
   if (document.visibilityState === 'hidden') stopSound(); else startSound();
 });
 
 /* ---------- Modo noche: automático de 22:00 a 07:00, o a mano con el botón de la luna ---------- */
 const NIGHT_FROM = 22 * 60, NIGHT_TO = 7 * 60;          // minutos desde la medianoche
-let nightOn = false, nightHint = 0;
+var nightOn = false;                                    // var: bgKind() puede consultarla antes de esta línea
+let nightHint = 0;
 const fmtNightDate = new Intl.DateTimeFormat(LOCALE, { weekday: 'short', day: 'numeric', month: 'short' });
 function nightScheduled(d) {
   const m = d.getHours() * 60 + d.getMinutes();
@@ -1263,11 +1284,11 @@ function setNight(on) {
   $('night').hidden = !on;
   $('mNight').classList.toggle('on', on);
   if (on) {
-    stopSound(); stopTemp(); stopAmb();                // fondo en pausa: ahorra batería y suelta micrófono y cámara
     if (listening) stopDictation();
     $('ntHint').classList.add('show'); clearTimeout(nightHint);
     nightHint = setTimeout(() => $('ntHint').classList.remove('show'), 6000);
-  } else applyBg();
+  }
+  applyBg();                                             // cambia al fondo de noche o de día (negro apaga micrófono y cámara)
 }
 // Botón de la luna o toque en la pantalla de noche: cambia hasta el próximo inicio o fin del horario
 function toggleNight() {
