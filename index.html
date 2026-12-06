@@ -37,6 +37,65 @@
   .bg.sound img, .bg.temp img, .bg.amb img { opacity: 0 !important; }
   .bg.sound::after, .bg.temp::after, .bg.amb::after { background: linear-gradient(90deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 60%); }
 
+  /* --- Fondo de vuelos en vivo (mapa de adsb.lol incrustado) --- */
+  .bg iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0;
+    pointer-events: none; transition: opacity 1.5s ease; background: #000; }
+  .bg.radar iframe { opacity: 1; }
+  .bg.radar img { opacity: 0 !important; }
+  /* En "solo fondo" el mapa se puede mover y tocar los aviones */
+  body.solo .bg.radar iframe { pointer-events: auto; }
+  body.solo .bg.radar::after { background: none; }
+  body.solo .wrap { pointer-events: none; }
+  body.solo .mode, body.solo .sat { pointer-events: auto; }
+  /* Mapa en modo nocturno: invierte los colores y los devuelve a su tono (los aviones mantienen su color) */
+  /* El mapa de adsb.lol viene atenuado (velo gris): se le devuelve contraste y color */
+  .bg.radar iframe { filter: contrast(1.35) saturate(1.3) brightness(1.05); }
+  .bg.radar.dark iframe { filter: invert(1) hue-rotate(180deg) contrast(1.6) brightness(.75) saturate(1.4); }
+  #mRadDark, #mRadSrc { opacity: .8; }
+  /* Fuente de vuelos: el botón lleva una etiqueta corta con la fuente actual */
+  #mRadSrc { position: relative; }
+  #mRadSrc i { position: absolute; bottom: -.2vmin; left: 50%; transform: translateX(-50%); font-style: normal;
+    font-size: max(1.3vmin, 9px); line-height: 1; padding: .2vmin .5vmin; border-radius: 99px;
+    background: #f2a65a; color: #0b0d10; font-weight: 600; white-space: nowrap; letter-spacing: .02em; }
+  body.night #mRadSrc i { background: #ff3b26; opacity: .7; }
+  #mRadDark.on { opacity: 1; }
+
+  /* Con el mapa de vuelos solo quedan el reloj (abajo a la derecha, sobre la barra de zoom) y el clima de hoy */
+  body.radar-on .right { display: none; }
+  body.radar-on .time { position: fixed; z-index: 3; right: 8vmin; bottom: 12vmin; margin: 0; font-size: 17vmin;
+    text-align: right; pointer-events: none; }
+  /* Sin el panel translúcido sobre el mapa: el texto del clima queda directo, con sombra */
+  body.radar-on .weather.glass { background: transparent; border-color: transparent;
+    -webkit-backdrop-filter: none; backdrop-filter: none; padding-left: 0; }
+  body.radar-on .bg::after { background: none; }
+
+  /* Círculo que marca el radio elegido, centrado en tu ubicación */
+  .rz-ring { position: absolute; left: 50%; top: 50%; width: 90vmin; height: 90vmin; transform: translate(-50%, -50%);
+    border: 1.5px dashed rgba(242,166,90,.45); border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 1s; z-index: 1; }
+  .bg.radar .rz-ring { opacity: 1; }
+  .rz-ring span { position: absolute; top: -1.4vmin; left: 50%; transform: translateX(-50%); font-size: 1.8vmin;
+    color: #f2a65a; background: rgba(0,0,0,.55); padding: .2vmin 1vmin; border-radius: 99px; }
+
+  /* Barra de zoom: radio entre 5 y 150 km */
+  .rz { position: fixed; z-index: 3; right: 8vmin; bottom: 4.5vmin; width: 42vmin; display: flex; align-items: center;
+    gap: 1.4vmin; padding: 1.2vmin 2.2vmin; border-radius: 99px; background: rgba(12,15,19,.45);
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); font-size: 1.8vmin; color: #a3acb7;
+    font-variant-numeric: tabular-nums; }
+  .rz b { color: #e9edf2; font-weight: 400; font-size: 2.2vmin; min-width: 7.5vmin; text-align: right; }
+  .rz input { flex: 1; min-width: 0; height: 44px; margin: 0; background: transparent; accent-color: #f2a65a; }
+  body.night .rz { display: none !important; }
+
+  /* --- Solo mapa: el mapa ocupa todo, con sus propios botones y el panel del vuelo seleccionado --- */
+  /* La botonera del reloj pasa arriba al centro para no tapar los controles del mapa (izquierda y derecha) */
+  body.solo.radar-on .rz, body.solo.radar-on .sat, body.solo.radar-on .dim { display: none !important; }
+  body.solo .bg.radar .rz-ring { opacity: 0; }
+  body.solo .bg.radar iframe { filter: none; }
+  body.solo .bg.radar.dark iframe { filter: invert(1) hue-rotate(180deg) brightness(.9); }
+  body.solo.radar-on .wrap { padding: 0; }
+  body.solo.radar-on .mode { position: fixed; top: 1.2vmin; left: 50%; transform: translateX(-50%); margin: 0;
+    padding: .4vmin 1vmin; border-radius: 99px; background: rgba(12,15,19,.6); z-index: 4;
+    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+
   /* --- Selector de fondo --- */
   /* Fecha arriba y la botonera debajo, alineada a la izquierda con el texto */
   .top { display: flex; flex-direction: column; align-items: flex-start; gap: 1.2vmin; min-width: 0; }
@@ -145,7 +204,7 @@
   body.solo .bg::after { background: radial-gradient(ellipse at center, rgba(0,0,0,0) 55%, rgba(0,0,0,.35) 100%); }
   #mPal:active { transform: rotate(-20deg) scale(.9); }
   #mViz:active { transform: rotate(90deg) scale(.9); }
-  .bg::after { content: ""; position: absolute; inset: 0;
+  .bg::after { content: ""; position: absolute; inset: 0; pointer-events: none;
     background: linear-gradient(90deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,.25) 55%, rgba(0,0,0,.35) 100%); }
   .sat { position: fixed; z-index: 2; left: 50%; bottom: 1.2vmin; transform: translateX(-50%);
     font-size: 1.7vmin; color: rgba(233,237,242,.55); white-space: nowrap; cursor: pointer;
@@ -238,7 +297,13 @@
 </style>
 </head>
 <body>
-<div class="bg" id="bg"><img id="bgA" alt=""><img id="bgB" alt=""><canvas id="cv"></canvas></div>
+<div class="bg" id="bg"><img id="bgA" alt=""><img id="bgB" alt=""><canvas id="cv"></canvas><iframe id="radar" title="Vuelos en vivo" loading="lazy" referrerpolicy="no-referrer"></iframe><div class="rz-ring" id="rzRing"><span id="rzRingVal"></span></div></div>
+<div class="rz" id="rz" hidden>
+  <span>5</span>
+  <input type="range" id="rzIn" min="5" max="150" step="5" aria-label="Radio del mapa en kilómetros">
+  <span>150</span>
+  <b id="rzVal"></b>
+</div>
 <div class="sat" id="sat"></div>
 <div id="dimmer"></div>
 <div class="nt-layer" id="night" hidden role="button" aria-label="Salir del modo noche">
@@ -265,6 +330,9 @@
         <button id="mSnd" aria-label="Fondo de sonido"><svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg></button>
         <button id="mTmp" aria-label="Fondo de temperatura"><svg viewBox="0 0 24 24"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 17.5v-6"/></svg></button>
         <button id="mAmb" aria-label="Fondo de ambiente (cámara)"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        <button id="mRad" aria-label="Vuelos en vivo"><svg viewBox="0 0 24 24"><path d="M10.5 3.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V9l7.5 4.5v2L13.5 13v4.5l2.5 2V21L12 20l-4 1v-1.5l2.5-2V13L3 15.5v-2L10.5 9z"/></svg></button>
+        <button id="mRadDark" class="sep" aria-label="Mapa en modo nocturno" hidden><svg viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/><path d="M19.5 1.8a2.2 2.2 0 0 0 2.7 2.7 2.6 2.6 0 1 1-2.7-2.7z" fill="currentColor" stroke="none"/></svg></button>
+        <button id="mRadSrc" aria-label="Cambiar fuente de vuelos" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="1.6"/><path d="M8.6 6.6a4.8 4.8 0 0 0 0 6.8M15.4 6.6a4.8 4.8 0 0 1 0 6.8M5.8 3.8a8.8 8.8 0 0 0 0 12.4M18.2 3.8a8.8 8.8 0 0 1 0 12.4M12 11.6 9 21M12 11.6l3 9.4M10 18h4"/></svg><i id="mRadSrcTag"></i></button>
         <button id="mBlack" aria-label="Fondo negro"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor"/></svg></button>
         <button id="mPal" class="sep" aria-label="Colores al azar" hidden><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1 0 1.8-.8 1.8-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r=".9"/><circle cx="10" cy="7.3" r=".9"/><circle cx="14.5" cy="7.3" r=".9"/></svg></button>
         <button id="mViz" aria-label="Cambiar forma" hidden><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><rect x="13" y="13" width="7" height="7" rx="1"/><path d="M17 3.5 20.5 9.5h-7z"/><path d="M4.5 19.5l4-4"/></svg></button>
@@ -1048,9 +1116,73 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') stopAmb(); else startAmb();
 });
 
+/* ---------- Fondo de vuelos en vivo (globe.airplanes.live, red comunitaria ADS-B, sin publicidad) ---------- */
+// Las APIs de vuelos no aceptan pedidos desde el navegador, pero el mapa sí se puede incrustar.
+// Flightradar24 y Plane Finder no se dejan incrustar; ADS-B Exchange muestra publicidad.
+// Se centra en la ciudad elegida para el clima. Se descarga al cambiar de fondo para no gastar batería.
+// El mapa no se puede controlar desde afuera: para cambiar el zoom se vuelve a cargar con otro nivel.
+let radarKm = store.get('radarKm') ?? 50;
+// Nivel de zoom para que el radio elegido ocupe el círculo (90% del lado menor de la pantalla)
+function radarZoom(lat, km) {
+  const halfPx = 0.45 * Math.min(innerWidth, innerHeight);
+  const z = Math.log2(156543.03 * Math.cos(lat * Math.PI / 180) * halfPx / (km * 1000));
+  return Math.round(z * 100) / 100;
+}
+// Fuentes que se dejan incrustar (todas usan el mismo visor, tar1090, y aceptan los mismos parámetros).
+// adsb.lol queda fuera: bloqueó esta red. Flightradar24 y Plane Finder no se dejan incrustar.
+const RADAR_SRC = [
+  { tag: 'AL', name: 'airplanes.live',  url: 'https://globe.airplanes.live/' },
+  { tag: 'AX', name: 'ADS-B Exchange',  url: 'https://globe.adsbexchange.com/' },
+  { tag: 'FI', name: 'adsb.fi',         url: 'https://globe.adsb.fi/' }
+];
+function radarSrc() { return RADAR_SRC.find(s => s.tag === store.get('radarSrc')) || RADAR_SRC[0]; }
+$('mRadSrc').onclick = () => {
+  const i = RADAR_SRC.indexOf(radarSrc());
+  store.set('radarSrc', RADAR_SRC[(i + 1) % RADAR_SRC.length].tag);
+  startRadar();
+};
+// En "solo mapa" se carga con sus botones y el panel de información del vuelo; como fondo del reloj, limpio.
+const radarSolo = () => document.body.classList.contains('solo');
+function radarUrl(loc) {
+  return `${radarSrc().url}?lat=${loc.lat}&lon=${loc.lon}&zoom=${radarZoom(loc.lat, radarKm)}` +
+    (radarSolo() ? '' : '&hideSidebar&hideButtons') + `&enableLabels&extendedLabels=1`;
+}
+function radarLabels() {
+  const s = radarSrc();
+  $('mRadSrcTag').textContent = s.tag;
+  $('mRadSrc').setAttribute('aria-label', `Fuente de vuelos: ${s.name}. Toca para cambiar`);
+  $('rzIn').value = radarKm;
+  $('rzVal').textContent = `${radarKm} km`;
+  $('rzRingVal').textContent = `${radarKm} km`;
+}
+function startRadar() {
+  const loc = store.get('loc'), f = $('radar');
+  radarLabels();
+  if (!loc) { $('sat').textContent = '✈️ Elige tu ciudad para ver los vuelos cercanos'; return; }
+  const url = radarUrl(loc);
+  if (f.dataset.url !== url) { f.dataset.url = url; f.src = url; }
+  $('sat').textContent = `✈️ Vuelos en vivo · ${radarSrc().name} · ${loc.name} · ${radarKm} km a la redonda`;
+}
+$('rzIn').oninput = () => { radarKm = +$('rzIn').value; radarLabels(); };
+$('rzIn').onchange = () => { store.set('radarKm', radarKm); startRadar(); };   // recarga al soltar
+let rzResize = 0;
+addEventListener('resize', () => { clearTimeout(rzResize); rzResize = setTimeout(() => { if (bgKind() === 'radar') startRadar(); }, 800); });
+// Mapa en modo nocturno
+function applyRadarDark() {
+  const on = !!store.get('radarDark');
+  $('bg').classList.toggle('dark', on);
+  $('mRadDark').classList.toggle('on', on);
+}
+$('mRadDark').onclick = () => { store.set('radarDark', !store.get('radarDark')); applyRadarDark(); };
+applyRadarDark();
+function stopRadar() {
+  const f = $('radar');
+  if (f.dataset.url) { f.dataset.url = ''; f.src = 'about:blank'; }
+}
+
 /* ---------- Cambiar entre fondos ---------- */
 // De día se usa 'bg'; en modo noche, 'nightBg' (que además admite 'black': pantalla negra).
-const BG_KINDS = ['sat', 'sound', 'temp', 'amb'];
+const BG_KINDS = ['sat', 'sound', 'temp', 'amb', 'radar'];
 function bgKind() {
   if (nightOn) { const k = store.get('nightBg'); return BG_KINDS.includes(k) ? k : 'black'; }
   const k = store.get('bg'); return BG_KINDS.includes(k) ? k : 'sat';
@@ -1058,7 +1190,12 @@ function bgKind() {
 function pickBg(k) { store.set(nightOn ? 'nightBg' : 'bg', k); applyBg(); }
 function applyBg() {
   const k = bgKind();
-  for (const c of ['sound', 'temp', 'amb']) $('bg').classList.toggle(c, k === c);
+  for (const c of ['sound', 'temp', 'amb', 'radar']) $('bg').classList.toggle(c, k === c);
+  $('mRad').classList.toggle('on', k === 'radar');
+  $('mRadDark').hidden = k !== 'radar';
+  $('mRadSrc').hidden = k !== 'radar';
+  $('rz').hidden = k !== 'radar';
+  document.body.classList.toggle('radar-on', k === 'radar');
   $('night').classList.toggle('black', k === 'black');
   $('mSat').classList.toggle('on', k === 'sat');
   $('mSnd').classList.toggle('on', k === 'sound');
@@ -1071,7 +1208,9 @@ function applyBg() {
   if (k !== 'sound') stopSound();
   if (k !== 'temp') stopTemp();
   if (k !== 'amb') stopAmb();
-  if (k === 'sound') startSound();
+  if (k !== 'radar') stopRadar();
+  if (k === 'radar') startRadar();
+  else if (k === 'sound') startSound();
   else if (k === 'temp') startTemp();
   else if (k === 'amb') startAmb();
   else { $('sat').textContent = ''; if (k === 'sat') loadSat(); }
@@ -1080,6 +1219,7 @@ $('mSat').onclick = () => pickBg('sat');
 $('mSnd').onclick = () => pickBg('sound');
 $('mTmp').onclick = () => pickBg('temp');
 $('mAmb').onclick = () => pickBg('amb');
+$('mRad').onclick = () => pickBg('radar');
 $('mBlack').onclick = () => pickBg('black');
 
 /* ---------- Brillo (oscurece la página; Chrome no permite cambiar el brillo real de Android) ---------- */
@@ -1246,6 +1386,8 @@ function route() {
   $('notesView').hidden = !notas;
   $('mView').hidden = solo; $('mNotes').hidden = solo; $('mHome').hidden = solo;
   $('mBack').hidden = !solo;
+  $('mView').setAttribute('aria-label', bgKind() === 'radar' ? 'Ver solo el mapa' : 'Ver solo el fondo');
+  if (bgKind() === 'radar') startRadar();              // recarga el mapa con o sin sus controles
   if (notas) {
     if (!curNote()) { const last = [...notes].sort((a, b) => b.updated - a.updated)[0]; curId = last?.id || null; }
     $('nText').value = curNote()?.text || ''; renderNotes();
@@ -1387,7 +1529,7 @@ $('frm').onsubmit = async e => {
     if (!j.results?.length) { $('dlgMsg').textContent = 'No encontré esa ciudad. Prueba con otro nombre.'; return; }
     const g = j.results[0];
     store.set('loc', { name: g.name + (g.country ? `, ${g.country}` : ''), lat: g.latitude, lon: g.longitude });
-    $('dlg').close(); loadWeather(); loadSat();
+    $('dlg').close(); loadWeather(); loadSat(); if (bgKind() === 'radar') startRadar();
   } catch { $('dlgMsg').textContent = 'Sin conexión. Intenta de nuevo.'; }
 };
 $('geo').onclick = () => {
@@ -1395,7 +1537,7 @@ $('geo').onclick = () => {
   $('dlgMsg').textContent = 'Obteniendo ubicación…';
   navigator.geolocation.getCurrentPosition(p => {
     store.set('loc', { name: 'Mi ubicación', lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3) });
-    $('dlg').close(); loadWeather(); loadSat();
+    $('dlg').close(); loadWeather(); loadSat(); if (bgKind() === 'radar') startRadar();
   }, () => { $('dlgMsg').textContent = 'No se pudo obtener la ubicación. Escribe tu ciudad.'; });
 };
 
